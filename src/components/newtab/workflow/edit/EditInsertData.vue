@@ -178,7 +178,7 @@ import { defineAsyncComponent, inject, ref, shallowReactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToast } from 'vue-toastification';
 import browser from 'webextension-polyfill';
-import { read as readXlsx, utils as utilsXlsx } from 'xlsx';
+import readExcel from '@/utils/readExcel';
 import EditAutocomplete from './EditAutocomplete.vue';
 
 const SharedCodemirror = defineAsyncComponent(() =>
@@ -277,22 +277,11 @@ async function previewData(index, item) {
     } else if (isJSON) {
       result = JSON.stringify(result, null, 2);
     } else if (isExcel && readAsJson) {
-      const base64Xls = await readFileAsBase64(result);
-      const wb = readXlsx(base64Xls.slice(base64Xls.indexOf(',')), {
-        type: 'base64',
-      });
-
-      const inputtedSheet = (item.xlsSheet || '').trim();
-      const sheetName = wb.SheetNames.includes(inputtedSheet)
-        ? inputtedSheet
-        : wb.SheetNames[0];
-
-      const options = {};
-      if (item.xlsRange) options.range = item.xlsRange;
-      if (!action.includes('header')) options.header = 1;
-
-      const sheetData = utilsXlsx.sheet_to_json(wb.Sheets[sheetName], options);
-      result = JSON.stringify(sheetData, null, 2);
+      result = JSON.stringify(
+        await readExcel(result, item, action.includes('header')),
+        null,
+        2
+      );
     }
 
     previewState.itemId = index;

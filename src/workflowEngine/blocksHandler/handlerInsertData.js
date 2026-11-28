@@ -1,4 +1,4 @@
-import { read as readXlsx, utils as utilsXlsx } from 'xlsx';
+import readExcel from '@/utils/readExcel';
 import Papa from 'papaparse';
 import { parseJSON } from '@/utils/helper';
 import getFile, { readFileAsBase64 } from '@/utils/getFile';
@@ -42,25 +42,7 @@ async function insertData({ id, data }, { refData }) {
         });
         result = parsedCSV.data || [];
       } else if (isExcel && readAsJson) {
-        const base64Xls = await readFileAsBase64(result);
-        const wb = readXlsx(base64Xls.slice(base64Xls.indexOf(',')), {
-          type: 'base64',
-        });
-
-        const inputtedSheet = (item.xlsSheet || '').trim();
-        const sheetName = wb.SheetNames.includes(inputtedSheet)
-          ? inputtedSheet
-          : wb.SheetNames[0];
-
-        const options = {};
-        if (item.xlsRange) options.range = item.xlsRange;
-        if (!action.includes('header')) options.header = 1;
-
-        const sheetData = utilsXlsx.sheet_to_json(
-          wb.Sheets[sheetName],
-          options
-        );
-        result = sheetData;
+        result = await readExcel(result, item, action.includes('header'));
       }
 
       value = result;

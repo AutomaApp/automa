@@ -10,6 +10,11 @@ delete config.chromeExtensionBoilerplate;
 
 config.mode = 'production';
 
-webpack(config, function (err) {
-  if (err) throw err;
+webpack(config, function (err, stats) {
+  if (err || !stats || stats.hasErrors()) {
+    console.error(
+      err || stats.toString({ all: false, errors: true, errorDetails: true })
+    );
+    process.exit(1);
+  }
 });
