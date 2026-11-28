@@ -1,4 +1,4 @@
-import readExcel from '@/utils/readExcel';
+import readExcel, { isExcelFilePath } from '@/utils/readExcel';
 import Papa from 'papaparse';
 import { parseJSON } from '@/utils/helper';
 import getFile, { readFileAsBase64 } from '@/utils/getFile';
@@ -17,7 +17,7 @@ async function insertData({ id, data }, { refData }) {
         this.engine.isPopup
       );
       const path = replacedPath.value;
-      const isExcel = /.xlsx?$/.test(path);
+      const isExcel = isExcelFilePath(path);
       const isJSON = path.endsWith('.json');
 
       const action = item.action || item.csvAction || 'default';
@@ -41,8 +41,8 @@ async function insertData({ id, data }, { refData }) {
           header: action.includes('header'),
         });
         result = parsedCSV.data || [];
-      } else if (isExcel && readAsJson) {
-        result = await readExcel(result, item, action.includes('header'));
+      } else if (result && isExcel && readAsJson) {
+        result = await readExcel(result, item, action.includes('header'), path);
       }
 
       value = result;

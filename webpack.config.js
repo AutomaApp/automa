@@ -22,10 +22,18 @@ const alias = {
 
 const passKeyPath = path.join(__dirname, 'src/utils/getPassKey.js');
 if (!fileSystem.existsSync(passKeyPath)) {
-  console.warn('Using local development getPassKey fallback.');
-  const fallback = path.join(__dirname, 'src/utils/getPassKey.example.js');
-  alias['./getPassKey$'] = fallback;
-  alias['@/utils/getPassKey$'] = fallback;
+  if (process.env.HERMES_STRICT_PASSKEY === '1') {
+    throw new Error(
+      'Missing src/utils/getPassKey.js. Provision a local passkey file before creating a release build.'
+    );
+  }
+  console.warn(
+    '[SECURITY WARNING] src/utils/getPassKey.js not found; using local development fallback (do not distribute this build).'
+  );
+  alias['@/utils/getPassKey$'] = path.join(
+    __dirname,
+    'src/utils/getPassKey.example.js'
+  );
 }
 
 alias['@'] = path.resolve(__dirname, 'src/');
