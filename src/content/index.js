@@ -1,7 +1,7 @@
 import findSelector from '@/lib/findSelector';
 import { isXPath, toCamelCase } from '@/utils/helper';
 import { sendMessage } from '@/utils/message';
-import automa from '@business';
+import hermes from '@hermes';
 import cloneDeep from 'lodash.clonedeep';
 import { nanoid } from 'nanoid';
 import browser from 'webextension-polyfill';
@@ -249,7 +249,7 @@ async function messageListener({ data, source }) {
     // window.addEventListener('load', elementObserver);
   }
 
-  automa('content');
+  hermes('content');
 
   browser.runtime.onMessage.addListener(async (data) => {
     const asyncExecuteBlock = async (block) => {

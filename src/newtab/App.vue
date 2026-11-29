@@ -93,7 +93,7 @@ import { getUserWorkflows } from '@/utils/api';
 import dataMigration from '@/utils/dataMigration';
 import { MessageListener } from '@/utils/message';
 import { getWorkflowPermissions } from '@/utils/workflowData';
-import automa from '@business';
+import hermes from '@hermes';
 import { useHead } from '@vueuse/head';
 import { compare } from 'compare-versions';
 import { reactive, ref, watch } from 'vue';
@@ -365,7 +365,7 @@ watch(
     await dataMigration();
     await userStore.loadUser({ useCache: false, ttl: 2 });
 
-    await automa('app');
+    await hermes('app');
 
     retrieved.value = true;
 
