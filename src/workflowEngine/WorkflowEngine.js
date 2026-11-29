@@ -2,7 +2,6 @@ import dbStorage from '@/db/storage';
 import BrowserAPIService, {
   IS_BROWSER_API_AVAILABLE,
 } from '@/service/browser-api/BrowserAPIService';
-import { fetchApi } from '@/utils/api';
 import { getBlocks } from '@/utils/getSharedData';
 import { clearCache, isObject, parseJSON, sleep } from '@/utils/helper';
 import { MessageListener } from '@/utils/message';
@@ -495,38 +494,6 @@ class WorkflowEngine {
 
       this.states.off('stop', this.onWorkflowStopped);
       await this.states.delete(this.id);
-
-      if (!this.workflow.settings?.debugMode) {
-        const { user } = (await BrowserAPIService.storage.local.get(
-          'user'
-        )) || { user: null };
-
-        const logDto = {
-          workflowId: this.workflow.id,
-          workflowName: this.workflow.name,
-          nodesCount: this.workflow.drawflow.nodes.length,
-          status,
-          message: message || '',
-          startedAt: new Date(this.startedTimestamp).toISOString(),
-          endedAt: new Date(endedTimestamp).toISOString(),
-          userId: user?.id,
-        };
-
-        try {
-          const response = await fetchApi('/workflows/logs/report', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(logDto),
-            auth: true,
-          });
-
-          if (!response.ok) {
-            throw new Error(`API request failed: ${response.status}`);
-          }
-        } catch (err) {
-          console.error('Failed to report workflow execution:', err);
-        }
-      }
 
       this.dispatchEvent('destroyed', {
         status,

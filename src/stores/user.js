@@ -6,7 +6,7 @@ export const useUserStore = defineStore('user', {
   state: () => ({
     user: null,
     backupIds: [],
-    retrieved: false,
+    retrieved: true,
     hostedWorkflows: {},
     sharedPackages: [],
   }),
