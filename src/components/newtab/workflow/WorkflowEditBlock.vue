@@ -35,7 +35,7 @@
   </div>
 </template>
 <script setup>
-import customEditComponents from '@business/blocks/editComponents';
+import customEditComponents from '@hermes/blocks/editComponents';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToast } from 'vue-toastification';

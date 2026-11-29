@@ -17,7 +17,7 @@ const ASSET_PATH = process.env.ASSET_PATH || '/';
 
 const alias = {
   secrets: path.join(__dirname, 'secrets.blank.js'),
-  '@business': path.resolve(__dirname, 'business/dev'),
+  '@hermes': path.resolve(__dirname, 'src/hermes'),
 };
 
 const passKeyPath = path.join(__dirname, 'src/utils/getPassKey.js');

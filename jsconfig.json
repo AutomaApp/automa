@@ -3,7 +3,8 @@
     "baseUrl": "./",
     "paths": {
       "@/*": ["src/*"],
-      "@business": ["business/dev/*"]
+      "@hermes": ["src/hermes"],
+      "@hermes/*": ["src/hermes/*"]
     },
     "lib": ["ESNext", "DOM"],
     "module": "ESNext",

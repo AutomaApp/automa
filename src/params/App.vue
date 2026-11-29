@@ -128,8 +128,8 @@ import ParameterJsonValue from '@/components/newtab/workflow/edit/Parameter/Para
 import { useTheme } from '@/composable/theme';
 import dayjs from '@/lib/dayjs';
 import { parseJSON } from '@/utils/helper';
-import automa from '@business';
-import workflowParameters from '@business/parameters';
+import hermes from '@hermes';
+import workflowParameters from '@hermes/parameters';
 import { computed, onMounted, ref } from 'vue';
 import browser from 'webextension-polyfill';
 
@@ -360,7 +360,7 @@ onMounted(async () => {
     const query = new URLSearchParams(window.location.search);
     const workflowId = query.get('workflowId');
     if (workflowId) addWorkflow(workflowId);
-    await automa('content');
+    await hermes('content');
 
     Object.assign(paramsList, workflowParameters());
   } catch (error) {

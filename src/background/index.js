@@ -13,7 +13,7 @@ import { MessageListener } from '@/utils/message';
 // import { getDocumentCtx } from '@/content/handleSelector';
 import { automaRefDataStr } from '@/workflowEngine/helper';
 
-import automa from '@business';
+import hermes from '@hermes';
 import browser from 'webextension-polyfill';
 import { registerWorkflowTrigger } from '../utils/workflowTrigger';
 import BackgroundEventsListeners from './BackgroundEventsListeners';
@@ -1095,6 +1095,6 @@ message.on('downloads:watch-changed', async ({ downloadId, onComplete }) => {
   return true;
 });
 
-automa('background', message);
+hermes('background', message);
 
 browser.runtime.onMessage.addListener(message.listener);
