@@ -61,10 +61,6 @@
         </p>
       </div> -->
     </div>
-    <shared-permissions-modal
-      v-model="permissionState.showModal"
-      :permissions="permissionState.items"
-    />
   </template>
   <div v-else class="py-8 text-center">
     <ui-spinner color="text-accent" size="28" />
@@ -75,7 +71,6 @@ import iconChrome from '@/assets/svg/logo.svg';
 import iconFirefox from '@/assets/svg/logoFirefox.svg';
 import AppLogs from '@/components/newtab/app/AppLogs.vue';
 import AppSidebar from '@/components/newtab/app/AppSidebar.vue';
-import SharedPermissionsModal from '@/components/newtab/shared/SharedPermissionsModal.vue';
 import { useTheme } from '@/composable/theme';
 import dbLogs from '@/db/logs';
 import dayjs from '@/lib/dayjs';
@@ -89,11 +84,10 @@ import { useTeamWorkflowStore } from '@/stores/teamWorkflow';
 import { useWorkflowStore } from '@/stores/workflow';
 import dataMigration from '@/utils/dataMigration';
 import { MessageListener } from '@/utils/message';
-import { getWorkflowPermissions } from '@/utils/workflowData';
 import hermes from '@hermes';
 import { useHead } from '@vueuse/head';
 import { compare } from 'compare-versions';
-import { reactive, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import browser from 'webextension-polyfill';
@@ -121,10 +115,6 @@ theme.init();
 
 const retrieved = ref(false);
 const isUpdated = ref(false);
-const permissionState = reactive({
-  permissions: [],
-  showModal: false,
-});
 
 const currentVersion = browser.runtime.getManifest().version;
 const prevVersion = localStorage.getItem('ext-version') || '0.0.0';
@@ -165,40 +155,11 @@ function stopRecording() {
 }
 
 const messageEvents = {
-  'refresh-packages': function () {
-    packageStore.loadData(true);
-  },
   'open-logs': function (data) {
     emitter.emit('ui:logs', {
       show: true,
       logId: data.logId,
     });
-  },
-  'workflow:added': function (data) {
-    if (data.source === 'team') {
-      teamWorkflowStore.loadData().then(() => {
-        router.push(
-          `/teams/${data.teamId}/workflows/${data.workflowId}?permission=true`
-        );
-      });
-    } else if (data.workflowData) {
-      workflowStore
-        .insert(data.workflowData, { duplicateId: true })
-        .then(async () => {
-          try {
-            const permissions = await getWorkflowPermissions(data.workflowData);
-            if (permissions.length === 0) return;
-
-            permissionState.items = permissions;
-            permissionState.showModal = true;
-          } catch (error) {
-            console.error(error);
-          }
-        })
-        .catch((error) => {
-          console.error(error);
-        });
-    }
   },
   'recording:stop': stopRecording,
   'background--recording:stop': stopRecording,

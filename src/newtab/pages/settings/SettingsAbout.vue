@@ -28,36 +28,27 @@
     <div class="my-8 border-b dark:border-gray-700"></div>
     <h2 class="text-xl font-semibold">Contributors</h2>
     <p class="mt-1 text-gray-600 dark:text-gray-200">
-      Thanks to everyone who has submitted issues, made suggestions, and
-      generally helped make this a better project.
+      Thanks to the Automa maintainers and everyone who has submitted issues,
+      made suggestions, and helped make the upstream project better.
     </p>
-    <div class="mt-4 mb-12 grid grid-cols-7 gap-2">
+    <p class="mt-3 mb-12">
       <a
-        v-for="contributor in store.contributors"
-        :key="contributor.username"
-        v-tooltip.group="contributor.username"
-        :href="contributor.url"
+        href="https://github.com/AutomaApp/automa/graphs/contributors"
         target="_blank"
         rel="noopener"
+        class="text-accent underline"
       >
-        <img
-          :src="contributor.avatar"
-          :alt="`${contributor.username} avatar`"
-          class="w-16 rounded-lg"
-        />
+        View upstream Automa contributors on GitHub
       </a>
-    </div>
+    </p>
   </div>
 </template>
 <script setup>
-/* eslint-disable camelcase */
 import { useGroupTooltip } from '@/composable/groupTooltip';
-import { useStore } from '@/stores/main';
 import { communities } from '@/utils/shared';
 import browser from 'webextension-polyfill';
 
 useGroupTooltip();
-const store = useStore();
 
 const extensionVersion = browser.runtime.getManifest().version;
 const links = [

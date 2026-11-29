@@ -1,7 +1,6 @@
 import { IS_FIREFOX } from '@/common/utils/constant';
 import BrowserAPIEventHandler from '@/service/browser-api/BrowserAPIEventHandler';
 import BrowserAPIService from '@/service/browser-api/BrowserAPIService';
-import { useUserStore } from '@/stores/user';
 import {
   executeCallbacksInData,
   isCallbackBridge,
@@ -133,18 +132,6 @@ message.on('get:tab-screenshot', (options, sender) =>
   browser.tabs.captureVisibleTab(sender.tab.windowId, options)
 );
 
-message.on('dashboard:refresh-packages', async () => {
-  const tabs = await browser.tabs.query({
-    url: browser.runtime.getURL('/newtab.html'),
-  });
-
-  tabs.forEach((tab) => {
-    browser.tabs.sendMessage(tab.id, {
-      type: 'refresh-packages',
-    });
-  });
-});
-
 message.on('workflow:stop', (stateId) =>
   BackgroundWorkflowUtils.instance.stopExecution(stateId)
 );
@@ -159,39 +146,6 @@ message.on('workflow:execute', async (workflowData, sender) => {
     workflowData?.options || {}
   );
 });
-message.on(
-  'workflow:added',
-  ({ workflowId, teamId, workflowData, source = 'community' }) => {
-    let path = `/workflows/${workflowId}`;
-
-    if (source === 'team') {
-      if (!teamId) return;
-      path = `/teams/${teamId}/workflows/${workflowId}`;
-    }
-
-    browser.tabs
-      .query({ url: browser.runtime.getURL('/newtab.html') })
-      .then((tabs) => {
-        if (tabs.length >= 1) {
-          const lastTab = tabs.at(-1);
-
-          tabs.forEach((tab) => {
-            browser.tabs.sendMessage(tab.id, {
-              data: { workflowId, teamId, source, workflowData },
-              type: 'workflow:added',
-            });
-          });
-
-          browser.tabs.update(lastTab.id, {
-            active: true,
-          });
-          browser.windows.update(lastTab.windowId, { focused: true });
-        } else {
-          BackgroundUtils.openDashboard(`${path}?permission=true`);
-        }
-      });
-  }
-);
 message.on('workflow:register', ({ triggerBlock, workflowId }) => {
   registerWorkflowTrigger(workflowId, triggerBlock);
 });
@@ -212,11 +166,6 @@ message.on('workflow:breakpoint', (id) => {
   BackgroundWorkflowUtils.instance.updateExecutionState(id, {
     status: 'breakpoint',
   });
-});
-
-message.on('get:user-id', async () => {
-  const userStore = useUserStore();
-  return { userId: userStore.user?.id };
 });
 
 message.on(
