@@ -3,12 +3,15 @@
     <div class="bg-box-transparent mb-2 inline-block rounded-full p-3">
       <img src="@/assets/svg/logo.svg" class="w-14" />
     </div>
-    <p class="text-2xl font-semibold">Automa</p>
+    <p class="text-2xl font-semibold">HERMES Browser Agent</p>
+    <p class="mt-1 text-sm font-medium text-gray-600 dark:text-gray-300">
+      Based on Automa (AGPL-3.0)
+    </p>
     <p class="mb-2 mt-1">Version: {{ extensionVersion }}</p>
     <p class="text-gray-600 dark:text-gray-200">
-      Automa is a chrome extension for browser automation. From auto-fill forms,
-      doing a repetitive task, taking a screenshot, to scraping data of the
-      website, it's up to you what you want to do with this extension.
+      Browser automation extension powered by the Automa visual editor and
+      workflow engine. Auto-fill forms, automate repetitive tasks, take
+      screenshots, or extract page data using visual workflows.
     </p>
     <div class="mt-4 space-x-2">
       <a
