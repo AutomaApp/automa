@@ -81,7 +81,7 @@
               </edit-autocomplete>
               <template
                 v-if="
-                  /.xlsx?$/.test(item.filePath) &&
+                  isExcelFilePath(item.filePath) &&
                   (item.action || item.csvAction)?.includes?.('json')
                 "
               >
@@ -142,7 +142,7 @@
                   <option value="default">Default</option>
                   <option value="base64">Read as base64</option>
                   <optgroup
-                    v-if="/.(csv|xlsx?)$/.test(item.filePath)"
+                    v-if="/\.(csv|xlsx?)(?:[?#].*)?$/i.test(item.filePath)"
                     label="CSV/Excel File"
                   >
                     <option value="json">Read as JSON</option>
@@ -178,7 +178,7 @@ import { defineAsyncComponent, inject, ref, shallowReactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToast } from 'vue-toastification';
 import browser from 'webextension-polyfill';
-import { read as readXlsx, utils as utilsXlsx } from 'xlsx';
+import readExcel, { isExcelFilePath } from '@/utils/readExcel';
 import EditAutocomplete from './EditAutocomplete.vue';
 
 const SharedCodemirror = defineAsyncComponent(() =>
@@ -250,7 +250,7 @@ function setAsFile(item) {
 async function previewData(index, item) {
   try {
     const path = item.filePath || '';
-    const isExcel = /.xlsx?$/.test(path);
+    const isExcel = isExcelFilePath(path);
     const isJSON = path.endsWith('.json');
 
     const action = item.action || item.csvAction || 'default';
@@ -276,23 +276,12 @@ async function previewData(index, item) {
       result = JSON.stringify(parsedCSV.data || [], null, 2);
     } else if (isJSON) {
       result = JSON.stringify(result, null, 2);
-    } else if (isExcel && readAsJson) {
-      const base64Xls = await readFileAsBase64(result);
-      const wb = readXlsx(base64Xls.slice(base64Xls.indexOf(',')), {
-        type: 'base64',
-      });
-
-      const inputtedSheet = (item.xlsSheet || '').trim();
-      const sheetName = wb.SheetNames.includes(inputtedSheet)
-        ? inputtedSheet
-        : wb.SheetNames[0];
-
-      const options = {};
-      if (item.xlsRange) options.range = item.xlsRange;
-      if (!action.includes('header')) options.header = 1;
-
-      const sheetData = utilsXlsx.sheet_to_json(wb.Sheets[sheetName], options);
-      result = JSON.stringify(sheetData, null, 2);
+    } else if (result && isExcel && readAsJson) {
+      result = JSON.stringify(
+        await readExcel(result, item, action.includes('header'), path),
+        null,
+        2
+      );
     }
 
     previewState.itemId = index;

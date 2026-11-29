@@ -2,8 +2,8 @@ import { nanoid } from 'nanoid';
 import hmacSHA256 from 'crypto-js/hmac-sha256';
 import AES from 'crypto-js/aes';
 import encUtf8 from 'crypto-js/enc-utf8';
+import getPassKey from '@/utils/getPassKey';
 import { parseJSON } from './helper';
-import getPassKey from './getPassKey';
 
 export function getWorkflowPass(pass) {
   const key = getPassKey(nanoid());

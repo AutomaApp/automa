@@ -8,14 +8,35 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const TerserPlugin = require('terser-webpack-plugin');
 const env = require('./utils/env');
+const {
+  version: packageVersion,
+  description: packageDescription,
+} = require('./package.json');
 
 const ASSET_PATH = process.env.ASSET_PATH || '/';
 
 const alias = {
-  '@': path.resolve(__dirname, 'src/'),
   secrets: path.join(__dirname, 'secrets.blank.js'),
   '@business': path.resolve(__dirname, 'business/dev'),
 };
+
+const passKeyPath = path.join(__dirname, 'src/utils/getPassKey.js');
+if (!fileSystem.existsSync(passKeyPath)) {
+  if (process.env.HERMES_STRICT_PASSKEY === '1') {
+    throw new Error(
+      'Missing src/utils/getPassKey.js. Provision a local passkey file before creating a release build.'
+    );
+  }
+  console.warn(
+    '[SECURITY WARNING] src/utils/getPassKey.js not found; using local development fallback (do not distribute this build).'
+  );
+  alias['@/utils/getPassKey$'] = path.join(
+    __dirname,
+    'src/utils/getPassKey.example.js'
+  );
+}
+
+alias['@'] = path.resolve(__dirname, 'src/');
 
 // load the secrets
 const secretsPath = path.join(__dirname, `secrets.${env.NODE_ENV}.js`);
@@ -166,8 +187,8 @@ const options = {
           toType: 'file',
           transform(content) {
             const manifestObj = {
-              description: process.env.npm_package_description,
-              version: process.env.npm_package_version,
+              description: packageDescription,
+              version: packageVersion,
               ...JSON.parse(content.toString()),
             };
             const isChrome = env.BROWSER === 'chrome';
