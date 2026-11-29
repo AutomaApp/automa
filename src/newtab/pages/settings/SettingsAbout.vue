@@ -1,11 +1,18 @@
 <template>
   <div class="max-w-lg">
     <div class="bg-box-transparent mb-2 inline-block rounded-full p-3">
-      <img src="@/assets/svg/logo.svg" class="w-14" />
+      <img src="@/assets/svg/hermes-logo.svg" class="w-14" />
     </div>
-    <p class="text-2xl font-semibold">HERMES Browser Agent</p>
+    <p class="text-2xl font-semibold">{{ brand.name }}</p>
     <p class="mt-1 text-sm font-medium text-gray-600 dark:text-gray-300">
-      Based on Automa (AGPL-3.0)
+      <a
+        href="https://github.com/AutomaApp/automa"
+        target="_blank"
+        rel="noopener"
+        class="text-accent underline"
+      >
+        {{ brand.attribution }}
+      </a>
     </p>
     <p class="mb-2 mt-1">Version: {{ extensionVersion }}</p>
     <p class="text-gray-600 dark:text-gray-200">
@@ -13,18 +20,9 @@
       workflow engine. Auto-fill forms, automate repetitive tasks, take
       screenshots, or extract page data using visual workflows.
     </p>
-    <div class="mt-4 space-x-2">
-      <a
-        v-for="link in links"
-        :key="link.name"
-        v-tooltip.group="link.name"
-        :href="link.url"
-        target="_blank"
-        class="hoverable inline-block rounded-lg p-2 transition"
-      >
-        <v-remixicon :name="link.icon" />
-      </a>
-    </div>
+    <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">
+      License: {{ brand.license }}
+    </p>
     <div class="my-8 border-b dark:border-gray-700"></div>
     <h2 class="text-xl font-semibold">Contributors</h2>
     <p class="mt-1 text-gray-600 dark:text-gray-200">
@@ -44,29 +42,8 @@
   </div>
 </template>
 <script setup>
-import { useGroupTooltip } from '@/composable/groupTooltip';
-import { communities } from '@/utils/shared';
 import browser from 'webextension-polyfill';
-
-useGroupTooltip();
+import { brand } from '@hermes/config/brand';
 
 const extensionVersion = browser.runtime.getManifest().version;
-const links = [
-  ...communities,
-  {
-    name: 'Website',
-    icon: 'riGlobalLine',
-    url: 'https://extension.automa.site',
-  },
-  {
-    name: 'Documentation',
-    icon: 'riBook3Line',
-    url: 'https://docs.extension.automa.site',
-  },
-  {
-    name: 'Blog',
-    icon: 'riArticleLine',
-    url: 'https://blog.automa.site',
-  },
-];
 </script>

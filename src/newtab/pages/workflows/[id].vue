@@ -1479,7 +1479,9 @@ async function pasteCopiedElements(position) {
     permissions: ['clipboardRead'],
   });
   if (!permission) {
-    toast.error('Automa require clipboard permission to paste blocks');
+    toast.error(
+      'HERMES Browser Agent requires clipboard permission to paste blocks'
+    );
     return;
   }
 
@@ -1588,7 +1590,8 @@ function onBeforeLeave() {
 
 useHead({
   title: () =>
-    `${workflow.value?.name} ${isPackage ? 'package' : 'workflow'}` || 'Automa',
+    `${workflow.value?.name} ${isPackage ? 'package' : 'workflow'}` ||
+    'HERMES Browser Agent',
 });
 const shortcut = useShortcut([
   getShortcut('editor:toggle-sidebar', toggleSidebar),

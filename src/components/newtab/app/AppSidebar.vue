@@ -4,7 +4,7 @@
   >
     <img
       :title="`v${extensionVersion}`"
-      src="@/assets/svg/logo.svg"
+      src="@/assets/svg/hermes-logo.svg"
       class="mx-auto mb-4 w-10"
     />
     <div
@@ -57,40 +57,6 @@
       <v-remixicon name="riFocus3Line" />
     </button>
     <div class="grow"></div>
-    <router-link
-      v-if="userStore.user"
-      v-tooltip:right.group="t('settings.menu.profile')"
-      to="/profile"
-      class="bg-box-transparent inline-block rounded-full p-1 transition-transform hover:scale-110"
-    >
-      <img
-        :src="userStore.user.avatar_url"
-        height="32"
-        width="32"
-        class="rounded-full"
-        alt="User avatar"
-      />
-    </router-link>
-    <ui-popover trigger="mouseenter" placement="right" class="my-4">
-      <template #trigger>
-        <v-remixicon name="riGroupLine" />
-      </template>
-      <p class="mb-2">{{ t('home.communities') }}</p>
-      <ui-list class="w-40">
-        <ui-list-item
-          v-for="item in communities"
-          :key="item.name"
-          :href="item.url"
-          small
-          tag="a"
-          target="_blank"
-          rel="noopener"
-        >
-          <v-remixicon :name="item.icon" class="mr-2" />
-          {{ item.name }}
-        </ui-list-item>
-      </ui-list>
-    </ui-popover>
     <router-link v-tooltip:right.group="t('settings.menu.about')" to="/about">
       <v-remixicon class="cursor-pointer" name="riInformationLine" />
     </router-link>
@@ -102,11 +68,9 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useToast } from 'vue-toastification';
 import browser from 'webextension-polyfill';
-import { useUserStore } from '@/stores/user';
 import { useWorkflowStore } from '@/stores/workflow';
 import { useShortcut, getShortcut } from '@/composable/shortcut';
 import { useGroupTooltip } from '@/composable/groupTooltip';
-import { communities } from '@/utils/shared';
 import { initElementSelector } from '@/newtab/utils/elementSelector';
 import emitter from '@/lib/mitt';
 
@@ -115,7 +79,6 @@ useGroupTooltip();
 const { t } = useI18n();
 const toast = useToast();
 const router = useRouter();
-const userStore = useUserStore();
 const workflowStore = useWorkflowStore();
 
 const extensionVersion = browser.runtime.getManifest().version;
