@@ -52,6 +52,7 @@
 </template>
 <script setup>
 import { parseJSON } from '@/utils/helper';
+import { brand } from '@hermes/config/brand';
 import { nanoid } from 'nanoid/non-secure';
 import { onMounted, reactive, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -106,7 +107,7 @@ function closeTab(index, tab) {
 function getTabTitle() {
   if (route.name === 'workflows') return 'Workflows';
 
-  return `${document.title}`.replace(' - Automa', '');
+  return `${document.title}`.replace(` - ${brand.name}`, '');
 }
 
 watch(

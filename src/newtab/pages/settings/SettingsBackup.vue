@@ -53,8 +53,8 @@
               </p>
               <template v-if="!downloadPermission.has.downloads">
                 <p class="text-gray-600 dark:text-gray-300 mt-1">
-                  Automa requires the "Downloads" permission for the schedule
-                  backup to work
+                  HERMES Browser Agent requires the "Downloads" permission for
+                  the schedule backup to work
                 </p>
                 <ui-button
                   class="mt-2 w-full"

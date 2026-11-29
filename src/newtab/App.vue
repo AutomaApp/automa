@@ -67,8 +67,7 @@
   </div>
 </template>
 <script setup>
-import iconChrome from '@/assets/svg/hermes-logo.svg';
-import iconFirefox from '@/assets/svg/logoFirefox.svg';
+import iconHermes from '@/assets/svg/hermes-logo.svg';
 import AppLogs from '@/components/newtab/app/AppLogs.vue';
 import AppSidebar from '@/components/newtab/app/AppSidebar.vue';
 import { useTheme } from '@/composable/theme';
@@ -85,6 +84,7 @@ import { useWorkflowStore } from '@/stores/workflow';
 import dataMigration from '@/utils/dataMigration';
 import { MessageListener } from '@/utils/message';
 import hermes from '@hermes';
+import { brand } from '@hermes/config/brand';
 import { useHead } from '@vueuse/head';
 import { compare } from 'compare-versions';
 import { ref, watch } from 'vue';
@@ -94,8 +94,7 @@ import browser from 'webextension-polyfill';
 
 const iconElement = document.createElement('link');
 iconElement.rel = 'icon';
-iconElement.href =
-  window.location.protocol === 'moz-extension' ? iconFirefox : iconChrome;
+iconElement.href = iconHermes;
 document.head.appendChild(iconElement);
 
 window.fromBackground = window.location.href.includes('?fromBackground=true');
@@ -184,8 +183,8 @@ useHead(() => {
     title: 'Dashboard',
     titleTemplate:
       runningWorkflows > 0
-        ? `%s (${runningWorkflows} Workflows Running) - HERMES Browser Agent`
-        : '%s - HERMES Browser Agent',
+        ? `%s (${runningWorkflows} Workflows Running) - ${brand.name}`
+        : `%s - ${brand.name}`,
   };
 });
 

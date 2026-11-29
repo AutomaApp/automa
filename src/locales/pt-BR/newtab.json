@@ -83,7 +83,7 @@
     }
   },
   "updateMessage": {
-    "text1": "O Automa foi atualizado para a v{version},",
+    "text1": "O HERMES Browser Agent foi atualizado para a v{version},",
     "text2": "veja o que há de novo."
   },
   "workflows": {
@@ -364,7 +364,7 @@
       },
       "autocomplete": {
         "title": "Autocompletar",
-        "description": "Ativar autocompletar no bloco de entrada (desative se causar instabilidade no Automa)"
+        "description": "Ativar autocompletar no bloco de entrada (desative se causar instabilidade no HERMES Browser Agent)"
       },
       "clearCache": {
         "title": "Limpar cache",
@@ -457,7 +457,7 @@
       "active-tab-removed": "A aba ativa do Workflow foi removida",
       "empty-spreadsheet-range": "O intervalo da planilha está vazio",
       "stop-timeout": "O Workflow foi interrompido devido ao tempo limite",
-      "no-file-access": "O Automa não tem acesso ao arquivo",
+      "no-file-access": "O HERMES Browser Agent não tem acesso ao arquivo",
       "no-workflow": "Não foi possível encontrar um Workflow com o ID \"{workflowId}\"",
       "no-match-tab": "Não foi possível encontrar uma aba que corresponda ao padrão \"{pattern}\"",
       "no-clipboard-acces": "Sem permissão para acessar a área de transferência",

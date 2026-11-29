@@ -5,7 +5,14 @@
     </div>
     <p class="text-2xl font-semibold">{{ brand.name }}</p>
     <p class="mt-1 text-sm font-medium text-gray-600 dark:text-gray-300">
-      Based on Automa (AGPL-3.0)
+      <a
+        href="https://github.com/AutomaApp/automa"
+        target="_blank"
+        rel="noopener"
+        class="text-accent underline"
+      >
+        {{ brand.attribution }}
+      </a>
     </p>
     <p class="mb-2 mt-1">Version: {{ extensionVersion }}</p>
     <p class="text-gray-600 dark:text-gray-200">
@@ -13,14 +20,9 @@
       workflow engine. Auto-fill forms, automate repetitive tasks, take
       screenshots, or extract page data using visual workflows.
     </p>
-    <p class="mt-4">GNU AGPL v3.0</p>
-    <a
-      href="https://github.com/AutomaApp/automa"
-      target="_blank"
-      rel="noopener"
-      class="text-accent underline"
-      >Based on Automa (AGPL-3.0)</a
-    >
+    <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">
+      License: {{ brand.license }}
+    </p>
     <div class="my-8 border-b dark:border-gray-700"></div>
     <h2 class="text-xl font-semibold">Contributors</h2>
     <p class="mt-1 text-gray-600 dark:text-gray-200">
