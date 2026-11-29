@@ -85,11 +85,8 @@ import { useFolderStore } from '@/stores/folder';
 import { useHostedWorkflowStore } from '@/stores/hostedWorkflow';
 import { useStore } from '@/stores/main';
 import { usePackageStore } from '@/stores/package';
-import { useSharedWorkflowStore } from '@/stores/sharedWorkflow';
 import { useTeamWorkflowStore } from '@/stores/teamWorkflow';
-import { useUserStore } from '@/stores/user';
 import { useWorkflowStore } from '@/stores/workflow';
-import { getUserWorkflows } from '@/utils/api';
 import dataMigration from '@/utils/dataMigration';
 import { MessageListener } from '@/utils/message';
 import { getWorkflowPermissions } from '@/utils/workflowData';
@@ -114,12 +111,10 @@ const route = useRoute();
 const store = useStore();
 const theme = useTheme();
 const router = useRouter();
-const userStore = useUserStore();
 const folderStore = useFolderStore();
 const packageStore = usePackageStore();
 const workflowStore = useWorkflowStore();
 const teamWorkflowStore = useTeamWorkflowStore();
-const sharedWorkflowStore = useSharedWorkflowStore();
 const hostedWorkflowStore = useHostedWorkflowStore();
 
 theme.init();
@@ -134,33 +129,6 @@ const permissionState = reactive({
 const currentVersion = browser.runtime.getManifest().version;
 const prevVersion = localStorage.getItem('ext-version') || '0.0.0';
 
-async function fetchUserData() {
-  try {
-    if (!userStore.user) return;
-
-    const { backup, hosted } = await getUserWorkflows();
-    userStore.hostedWorkflows = hosted || {};
-
-    if (backup && backup.length > 0) {
-      const { lastBackup } = browser.storage.local.get('lastBackup');
-      if (!lastBackup) {
-        const backupIds = backup.map(({ id }) => id);
-
-        userStore.backupIds = backupIds;
-        await browser.storage.local.set({
-          backupIds,
-          lastBackup: new Date().toISOString(),
-        });
-      }
-
-      await workflowStore.insertOrUpdate(backup, { checkUpdateDate: true });
-    }
-
-    userStore.retrieved = true;
-  } catch (error) {
-    console.error(error);
-  }
-}
 /* eslint-disable-next-line */
 function autoDeleteLogs() {
   const deleteAfter = store.settings.deleteLogAfter;
@@ -189,22 +157,6 @@ function autoDeleteLogs() {
 
       localStorage.setItem('checkDeleteLogs', Date.now());
     });
-}
-async function syncHostedWorkflows() {
-  const hostIds = [];
-  const userHosted = userStore.getHostedWorkflows;
-  const hostedWorkflows = hostedWorkflowStore.workflows;
-
-  Object.keys(hostedWorkflows).forEach((hostId) => {
-    const isItsOwn = userHosted.find((item) => item.hostId === hostId);
-    if (isItsOwn) return;
-
-    hostIds.push({ hostId, updatedAt: hostedWorkflows[hostId].updatedAt });
-  });
-
-  if (hostIds.length === 0) return;
-
-  await hostedWorkflowStore.fetchWorkflows(hostIds);
 }
 function stopRecording() {
   if (!window.stopRecording) return;
@@ -363,17 +315,10 @@ watch(
     await setI18nLanguage(store.settings.locale);
 
     await dataMigration();
-    await userStore.loadUser({ useCache: false, ttl: 2 });
 
     await hermes('app');
 
     retrieved.value = true;
-
-    await Promise.allSettled([
-      sharedWorkflowStore.fetchWorkflows(),
-      fetchUserData(),
-      syncHostedWorkflows(),
-    ]);
 
     const { isRecording } = await browser.storage.local.get('isRecording');
     if (isRecording) {

@@ -54,7 +54,6 @@
 import { useGroupTooltip } from '@/composable/groupTooltip';
 import { useStore } from '@/stores/main';
 import { communities } from '@/utils/shared';
-import { onMounted } from 'vue';
 import browser from 'webextension-polyfill';
 
 useGroupTooltip();
@@ -79,32 +78,4 @@ const links = [
     url: 'https://blog.automa.site',
   },
 ];
-
-onMounted(async () => {
-  if (store.contributors) return;
-
-  try {
-    const response = await fetch(
-      'https://api.github.com/repositories/412741449/contributors'
-    );
-    const contributors = (await response.json()).reduce(
-      (acc, { type, avatar_url, login, html_url }) => {
-        if (type !== 'Bot') {
-          acc.push({
-            username: login,
-            url: html_url,
-            avatar: avatar_url,
-          });
-        }
-
-        return acc;
-      },
-      []
-    );
-
-    store.contributors = contributors;
-  } catch (error) {
-    console.error(error);
-  }
-});
 </script>

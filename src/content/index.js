@@ -237,13 +237,6 @@ async function messageListener({ data, source }) {
     true
   );
 
-  window.isAutomaInjected = true;
-  window.addEventListener('message', messageListener);
-  window.addEventListener('contextmenu', ({ target }) => {
-    contextElement = target;
-    $ctxTextSelection = window.getSelection().toString();
-  });
-
   if (isMainFrame) {
     shortcutListener();
     // window.addEventListener('load', elementObserver);

@@ -396,7 +396,6 @@ onMounted(async () => {
   state.pinnedWorkflows = storage.pinnedWorkflows || [];
 
   await folderStore.load();
-  await userStore.loadUser({ storage: localStorage, ttl: 1000 * 60 * 5 });
   await teamWorkflowStore.loadData();
 
   let activeTab = localStorage.getItem('popup-tab') || 'local';
