@@ -67,7 +67,7 @@
   </div>
 </template>
 <script setup>
-import iconChrome from '@/assets/svg/logo.svg';
+import iconChrome from '@/assets/svg/hermes-logo.svg';
 import iconFirefox from '@/assets/svg/logoFirefox.svg';
 import AppLogs from '@/components/newtab/app/AppLogs.vue';
 import AppSidebar from '@/components/newtab/app/AppSidebar.vue';
@@ -184,8 +184,8 @@ useHead(() => {
     title: 'Dashboard',
     titleTemplate:
       runningWorkflows > 0
-        ? `%s (${runningWorkflows} Workflows Running) - Automa`
-        : '%s - Automa',
+        ? `%s (${runningWorkflows} Workflows Running) - HERMES Browser Agent`
+        : '%s - HERMES Browser Agent',
   };
 });
 

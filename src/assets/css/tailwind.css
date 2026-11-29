@@ -18,14 +18,14 @@
 }
 
 :host, :root {
-  --color-primary: 59 130 246;
-  --color-secondary: 96 165 250;
-  --color-accent: 24 24 27;
+  --color-primary: 33 91 119;
+  --color-secondary: 105 187 205;
+  --color-accent: 21 51 74;
 }
 .dark {
-  --color-primary: 96 165 250;
-  --color-secondary: 59 130 246;
-  --color-accent: 244 244 245;
+  --color-primary: 105 187 205;
+  --color-secondary: 33 91 119;
+  --color-accent: 235 245 249;
 }
 
 * {

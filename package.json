@@ -1,5 +1,5 @@
 {
-  "name": "automa",
+  "name": "hermes-browser-agent",
   "version": "1.30.00",
   "description": "An extension for automating your browser by connecting blocks",
   "repository": {

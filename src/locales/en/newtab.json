@@ -4,9 +4,10 @@
     "communities": "Communities"
   },
   "welcome": {
-    "title": "Welcome to Automa! 🎉",
+    "title": "Welcome to HERMES Browser Agent!",
     "text": "Get started by reading the documentation or browsing workflows in the Automa Marketplace.",
-    "marketplace": "Marketplace"
+    "marketplace": "Marketplace",
+    "hermesDescription": "Create and organize your automations in the HERMES Browser Agent visual editor."
   },
   "packages": {
     "name": "Package | Packages",

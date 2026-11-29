@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="HERMES">
+  <rect width="128" height="128" rx="28" fill="#15334a"/>
+  <path d="M28 30v68M100 30v68M28 64h72" fill="none" stroke="#f2f7fa" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="64" cy="64" r="9" fill="#69bbcd"/>
+</svg>

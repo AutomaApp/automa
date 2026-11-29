@@ -4,7 +4,8 @@
     "communities": "Comunidades"
   },
   "welcome": {
-    "title": "Bem-vindo ao Automa! 🎉",
+    "hermesDescription": "Crie e organize suas automações no editor visual do HERMES Browser Agent.",
+    "title": "Bem-vindo ao HERMES Browser Agent!",
     "text": "Comece lendo a documentação ou navegando pelos Workflows no Automa Marketplace.",
     "marketplace": "Marketplace"
   },
