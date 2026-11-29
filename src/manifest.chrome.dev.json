@@ -29,16 +29,7 @@
       "description": "Open element picker"
     }
   },
-  "host_permissions": ["<all_urls>"],
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["contentScript.bundle.js"],
-      "run_at": "document_start",
-      "match_about_blank": true,
-      "all_frames": true
-    }
-  ],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
   "optional_permissions": [
     "cookies",
     "downloads",
@@ -48,10 +39,8 @@
   ],
   "permissions": [
     "tabs",
-    "proxy",
     "alarms",
     "storage",
-    "debugger",
     "activeTab",
     "offscreen",
     "webNavigation",
@@ -67,7 +56,7 @@
         "elementSelector.bundle.js",
         "/Inter-roman-latin.var.woff2"
       ],
-      "matches": ["*://*/*", "file://*/*"]
+      "matches": ["https://*/*", "http://*/*"]
     }
   ],
   "sandbox": {

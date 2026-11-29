@@ -13,6 +13,7 @@ import { MessageListener } from '@/utils/message';
 import { automaRefDataStr } from '@/workflowEngine/helper';
 
 import hermes from '@hermes';
+import { assertAuthorizedFetchRequest } from '@hermes/permissions/domains';
 import browser from 'webextension-polyfill';
 import { registerWorkflowTrigger } from '../utils/workflowTrigger';
 import BackgroundEventsListeners from './BackgroundEventsListeners';
@@ -69,7 +70,9 @@ message.on(BrowserAPIEventHandler.RuntimeEvents.TOGGLE, (data) =>
   BrowserAPIEventHandler.instance.onToggleBrowserEventListener(data)
 );
 
-message.on('fetch', async ({ type, resource }) => {
+message.on('fetch', async ({ type, resource }, sender) => {
+  await assertAuthorizedFetchRequest(resource?.url, sender);
+
   const response = await fetch(resource.url, resource);
   if (!response.ok) throw new Error(response.statusText);
 
@@ -86,7 +89,8 @@ message.on('fetch', async ({ type, resource }) => {
 
   return result;
 });
-message.on('fetch:text', (url) => {
+message.on('fetch:text', async (url, sender) => {
+  await assertAuthorizedFetchRequest(url, sender);
   return fetch(url).then((response) => response.text());
 });
 
@@ -96,11 +100,19 @@ message.on('set:active-tab', (tabId) => {
 });
 
 message.on('debugger:send-command', ({ tabId, method, params }) => {
+  if (!chrome.debugger?.sendCommand) {
+    return Promise.reject(new Error('debugger-permission-unavailable'));
+  }
+
   return new Promise((resolve) => {
     chrome.debugger.sendCommand({ tabId }, method, params, resolve);
   });
 });
 message.on('debugger:type', ({ tabId, commands, delay }) => {
+  if (!chrome.debugger?.sendCommand) {
+    return Promise.reject(new Error('debugger-permission-unavailable'));
+  }
+
   return new Promise((resolve) => {
     let index = 0;
     async function executeCommands() {
@@ -269,6 +281,12 @@ message.on(
 
       // CSP blocked
       if (isBlockedByCSP.result) {
+        if (!chrome.debugger?.attach) {
+          throw new Error(
+            'CSP blocked inline script execution and debugger permission is disabled'
+          );
+        }
+
         await new Promise((resolve) => {
           chrome.debugger.attach({ tabId: target.tabId }, '1.3', resolve);
         });
@@ -649,6 +667,10 @@ message.on('script:execute-callback', async ({ target, callback }) => {
     }
 
     // 如果常规方法失败，尝试使用debugger API
+    if (!chrome.debugger?.attach) {
+      return false;
+    }
+
     await new Promise((resolve) => {
       chrome.debugger.attach({ tabId: target.tabId }, '1.3', resolve);
     });

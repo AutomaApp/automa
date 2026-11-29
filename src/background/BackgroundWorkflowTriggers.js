@@ -6,6 +6,7 @@ import {
   registerSpecificDay,
   registerWorkflowTrigger,
 } from '@/utils/workflowTrigger';
+import { preflightBackgroundWorkflow } from '@hermes/permissions/preflight';
 import BackgroundWorkflowUtils from './BackgroundWorkflowUtils';
 
 class BackgroundWorkflowTriggers {
@@ -33,7 +34,7 @@ class BackgroundWorkflowTriggers {
       const workflowData = await BackgroundWorkflowUtils.getWorkflow(
         workflowId
       );
-      if (workflowData) {
+      if (workflowData && (await preflightBackgroundWorkflow(workflowData))) {
         BackgroundWorkflowUtils.instance.executeWorkflow(workflowData, {
           tabId,
         });
@@ -104,7 +105,9 @@ class BackgroundWorkflowTriggers {
         if (isAfter) return;
       }
 
-      BackgroundWorkflowUtils.instance.executeWorkflow(currentWorkflow);
+      if (await preflightBackgroundWorkflow(currentWorkflow)) {
+        BackgroundWorkflowUtils.instance.executeWorkflow(currentWorkflow);
+      }
 
       if (!data) return;
 
@@ -140,11 +143,13 @@ class BackgroundWorkflowTriggers {
       const workflowData = await BackgroundWorkflowUtils.getWorkflow(
         workflowId
       );
-      BackgroundWorkflowUtils.instance.executeWorkflow(workflowData, {
-        data: {
-          variables: message,
-        },
-      });
+      if (workflowData && (await preflightBackgroundWorkflow(workflowData))) {
+        BackgroundWorkflowUtils.instance.executeWorkflow(workflowData, {
+          data: {
+            variables: message,
+          },
+        });
+      }
     } catch (error) {
       console.error(error);
     }
@@ -188,12 +193,19 @@ class BackgroundWorkflowTriggers {
 
       if (triggerBlock) {
         if (isStartup && triggerBlock.type === 'on-startup') {
-          BackgroundWorkflowUtils.instance.executeWorkflow(currWorkflow);
+          if (await preflightBackgroundWorkflow(currWorkflow)) {
+            BackgroundWorkflowUtils.instance.executeWorkflow(currWorkflow);
+          }
         } else {
           if (isStartup && triggerBlock.triggers) {
             for (const trigger of triggerBlock.triggers) {
-              if (trigger.type === 'on-startup') {
-                await BackgroundWorkflowUtils.executeWorkflow(currWorkflow);
+              if (
+                trigger.type === 'on-startup' &&
+                (await preflightBackgroundWorkflow(currWorkflow))
+              ) {
+                await BackgroundWorkflowUtils.instance.executeWorkflow(
+                  currWorkflow
+                );
               }
             }
           }

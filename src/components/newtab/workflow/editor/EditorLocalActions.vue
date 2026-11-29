@@ -344,6 +344,10 @@ import { tagColors } from '@/utils/shared';
 import getTriggerText from '@/utils/triggerText';
 import { convertWorkflow, exportWorkflow } from '@/utils/workflowData';
 import { registerWorkflowTrigger } from '@/utils/workflowTrigger';
+import {
+  ensureWorkflowOriginsAuthorized,
+  hasNonManualTrigger,
+} from '@hermes/permissions/domains';
 import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -494,6 +498,24 @@ async function saveWorkflow() {
       false
     );
     await registerWorkflowTrigger(props.workflow.id, triggerBlock);
+
+    if (hasNonManualTrigger(triggerBlock.data)) {
+      const auth = await ensureWorkflowOriginsAuthorized(
+        {
+          ...props.workflow,
+          drawflow: flow,
+          trigger: triggerBlock.data,
+        },
+        { requestIfMissing: true }
+      );
+      if (!auth.granted && auth.missing.length > 0) {
+        toast.error(
+          `Authorize ${auth.missing.join(
+            ', '
+          )} in Settings -> Authorized Domains so automated triggers can run.`
+        );
+      }
+    }
 
     emit('change', { drawflow: flow });
   } catch (error) {
