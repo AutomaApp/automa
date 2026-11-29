@@ -20,6 +20,22 @@
           </p>
         </div>
       </ui-list-item>
+      <ui-list-item
+        v-for="origin in origins"
+        :key="origin"
+        small
+        style="align-items: flex-start"
+      >
+        <v-remixicon name="riGlobalLine" class="mt-1" />
+        <div class="ml-4 flex-1 overflow-hidden">
+          <p class="leading-tight font-mono text-sm">
+            {{ origin }}
+          </p>
+          <p class="leading-tight text-gray-600 dark:text-gray-200">
+            Allow HERMES to access and run workflows on this domain.
+          </p>
+        </div>
+      </ui-list-item>
     </ui-list>
     <div class="mt-8 text-right">
       <ui-button class="mr-2" @click="emit('update:modelValue', false)">
@@ -35,9 +51,14 @@
 import { toRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
 import browser from 'webextension-polyfill';
+import { syncAuthorizedContentScripts } from '@hermes/permissions/domains';
 
 const props = defineProps({
   permissions: {
+    type: Array,
+    default: () => [],
+  },
+  origins: {
     type: Array,
     default: () => [],
   },
@@ -55,11 +76,20 @@ const icons = {
 };
 
 function requestPermission() {
-  browser.permissions
-    .request({ permissions: toRaw(props.permissions) })
-    .then(() => {
-      emit('update:modelValue', false);
-      emit('granted', true);
-    });
+  const payload = {};
+  const rawPermissions = toRaw(props.permissions);
+  const rawOrigins = toRaw(props.origins);
+  if (rawPermissions.length > 0) payload.permissions = rawPermissions;
+  if (rawOrigins.length > 0) payload.origins = rawOrigins;
+
+  browser.permissions.request(payload).then((granted) => {
+    if (granted && rawOrigins.length > 0) {
+      syncAuthorizedContentScripts().catch((error) => {
+        console.error(error);
+      });
+    }
+    emit('update:modelValue', false);
+    emit('granted', Boolean(granted));
+  });
 }
 </script>

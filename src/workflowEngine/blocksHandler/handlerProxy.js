@@ -5,6 +5,13 @@ function setProxy({ data, id }) {
   const nextBlockId = this.getBlockConnections(id);
 
   return new Promise((resolve, reject) => {
+    if (!BrowserAPIService.proxy?.settings?.set) {
+      const error = new Error('proxy-permission-unavailable');
+      error.nextBlockId = nextBlockId;
+      reject(error);
+      return;
+    }
+
     if (data.clearProxy) {
       BrowserAPIService.proxy.settings.clear({});
     }

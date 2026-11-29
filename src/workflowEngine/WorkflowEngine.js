@@ -288,7 +288,7 @@ class WorkflowEngine {
           this.columns[columnId] = { index: 0, name, type };
       });
 
-      if (BROWSER_TYPE !== 'chrome') {
+      if (BROWSER_TYPE !== 'chrome' || !BrowserAPIService.debugger?.onEvent) {
         this.workflow.settings.debugMode = false;
       } else if (this.workflow.settings.debugMode) {
         BrowserAPIService.debugger.onEvent.addListener(this.onDebugEvent);
@@ -475,14 +475,21 @@ class WorkflowEngine {
 
     try {
       if (this.isDestroyed) return;
-      if (this.isUsingProxy) BrowserAPIService.proxy.clearSettings({});
-      if (this.workflow.settings.debugMode && BROWSER_TYPE === 'chrome') {
+      if (this.isUsingProxy && BrowserAPIService.proxy?.settings?.clear) {
+        BrowserAPIService.proxy.settings.clear({});
+      }
+      if (
+        this.workflow.settings.debugMode &&
+        BROWSER_TYPE === 'chrome' &&
+        BrowserAPIService.debugger?.onEvent
+      ) {
         BrowserAPIService.debugger.onEvent.removeListener(this.onDebugEvent);
 
         await sleep(1000);
 
         this.workers.forEach((worker) => {
-          if (!worker.debugAttached) return;
+          if (!worker.debugAttached || !BrowserAPIService.debugger?.detach)
+            return;
 
           BrowserAPIService.debugger.detach({ tabId: worker.activeTab.id });
         });
