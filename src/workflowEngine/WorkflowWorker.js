@@ -205,6 +205,7 @@ class WorkflowWorker {
           repeatedTasks: this.repeatedTasks,
           preloadScripts: this.preloadScripts,
           debugAttached: this.debugAttached,
+          hermesDownloadContext: this.hermesDownloadContext,
         });
 
         this.engine.addWorker({
