@@ -205,6 +205,7 @@ class WorkflowWorker {
           repeatedTasks: this.repeatedTasks,
           preloadScripts: this.preloadScripts,
           debugAttached: this.debugAttached,
+          hermesDownloadContext: this.hermesDownloadContext,
         });
 
         this.engine.addWorker({
@@ -271,15 +272,17 @@ class WorkflowWorker {
       return;
     }
 
+    const blockDetail = this.blocksDetail[block.label];
     const blockHandler = this.engine.blocksHandler[toCamelCase(block.label)];
     const handler =
-      !blockHandler && this.blocksDetail[block.label].category === 'interaction'
+      !blockHandler && blockDetail?.category === 'interaction'
         ? this.engine.blocksHandler.interactionBlock
         : blockHandler;
 
     if (!handler) {
-      console.error(`${block.label} doesn't have handler`);
-      this.engine.destroy('stopped');
+      const errorMessage = `${block.label} doesn't have handler`;
+      console.error(errorMessage);
+      this.engine.destroy('error', errorMessage);
       return;
     }
 
@@ -295,9 +298,7 @@ class WorkflowWorker {
       data: refData,
       isPopup: this.engine.isPopup,
       refKeys:
-        isRetry || block.data.disableBlock
-          ? null
-          : this.blocksDetail[block.label].refDataKeys,
+        isRetry || block.data.disableBlock ? null : blockDetail?.refDataKeys,
     });
 
     const blockDelay = this.settings?.blockDelay || 0;

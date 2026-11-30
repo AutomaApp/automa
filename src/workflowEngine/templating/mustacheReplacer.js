@@ -1,5 +1,4 @@
 import objectPath from 'object-path';
-import credentialUtil from '@/utils/credentialUtil';
 import { parseJSON } from '@/utils/helper';
 import templatingFunctions from './templatingFunctions';
 
@@ -119,8 +118,9 @@ function replacer(
       if (typeof result === 'undefined') result = match;
 
       if (dataKey === 'secrets') {
-        result =
-          typeof result !== 'string' ? {} : credentialUtil.decrypt(result);
+        throw new Error(
+          'Stored credentials are no longer supported; use an authenticated browser session.'
+        );
       }
     }
 

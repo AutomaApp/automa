@@ -5,9 +5,9 @@
   >
     <nav class="mb-4 flex w-full items-center border-b p-4">
       <span class="bg-box-transparent rounded-full p-1 dark:bg-none">
-        <img src="@/assets/svg/logo.svg" class="w-10" />
+        <img src="@/assets/svg/hermes-logo.svg" class="w-10" />
       </span>
-      <p class="ml-4 text-lg font-semibold">Automa</p>
+      <p class="ml-4 text-lg font-semibold">HERMES Browser Agent</p>
     </nav>
     <div class="scroll flex-1 overflow-auto px-4 pb-4">
       <p class="my-4 text-gray-600 dark:text-gray-200">
@@ -128,8 +128,8 @@ import ParameterJsonValue from '@/components/newtab/workflow/edit/Parameter/Para
 import { useTheme } from '@/composable/theme';
 import dayjs from '@/lib/dayjs';
 import { parseJSON } from '@/utils/helper';
-import automa from '@business';
-import workflowParameters from '@business/parameters';
+import hermes from '@hermes';
+import workflowParameters from '@hermes/parameters';
 import { computed, onMounted, ref } from 'vue';
 import browser from 'webextension-polyfill';
 
@@ -360,7 +360,7 @@ onMounted(async () => {
     const query = new URLSearchParams(window.location.search);
     const workflowId = query.get('workflowId');
     if (workflowId) addWorkflow(workflowId);
-    await automa('content');
+    await hermes('content');
 
     Object.assign(paramsList, workflowParameters());
   } catch (error) {

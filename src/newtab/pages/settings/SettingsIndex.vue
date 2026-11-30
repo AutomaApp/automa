@@ -88,6 +88,7 @@
       />
     </div>
   </div>
+  <hermes-domain-permissions />
 </template>
 <script setup>
 import { computed, ref } from 'vue';
@@ -95,6 +96,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore } from '@/stores/main';
 import { useTheme } from '@/composable/theme';
 import { supportLocales } from '@/utils/shared';
+import HermesDomainPermissions from '@hermes/components/HermesDomainPermissions.vue';
 
 const deleteLogDays = ['never', 7, 14, 30, 60, 120];
 

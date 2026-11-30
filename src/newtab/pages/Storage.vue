@@ -20,9 +20,6 @@
       <ui-tab value="variables">
         {{ t('workflow.variables.title', 2) }}
       </ui-tab>
-      <ui-tab value="credentials">
-        {{ t('credential.title', 2) }}
-      </ui-tab>
     </ui-tabs>
     <ui-tab-panels v-model="state.activeTab">
       <ui-tab-panel value="tables">
@@ -31,21 +28,17 @@
       <ui-tab-panel value="variables">
         <storage-variables />
       </ui-tab-panel>
-      <ui-tab-panel value="credentials">
-        <storage-credentials />
-      </ui-tab-panel>
     </ui-tab-panels>
   </div>
 </template>
 <script setup>
-import StorageCredentials from '@/components/newtab/storage/StorageCredentials.vue';
 import StorageTables from '@/components/newtab/storage/StorageTables.vue';
 import StorageVariables from '@/components/newtab/storage/StorageVariables.vue';
 import { reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
-const tabs = ['tables', 'variables', 'credentials'];
+const tabs = ['tables', 'variables'];
 
 const { t } = useI18n();
 const route = useRoute();

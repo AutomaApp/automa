@@ -1,5 +1,4 @@
-import { isWhitespace, parseJSON } from '@/utils/helper';
-import decryptFlow, { getWorkflowPass } from '@/utils/decryptFlow';
+import { isWhitespace } from '@/utils/helper';
 import convertWorkflowData from '@/utils/convertWorkflowData';
 import { nanoid } from 'nanoid';
 import BrowserAPIService from '@/service/browser-api/BrowserAPIService';
@@ -7,16 +6,6 @@ import WorkflowEngine from '../WorkflowEngine';
 
 function workflowListener(workflow, options) {
   return new Promise((resolve, reject) => {
-    if (workflow.isProtected) {
-      const flow = parseJSON(workflow.drawflow, null);
-
-      if (!flow) {
-        const pass = getWorkflowPass(workflow.pass);
-
-        workflow.drawflow = decryptFlow(workflow, pass);
-      }
-    }
-
     const engine = new WorkflowEngine(workflow, options);
     engine.init();
     engine.on('destroyed', ({ id, status, message }) => {
@@ -66,6 +55,10 @@ async function executeWorkflow({ id: blockId, data }, { refData }) {
     errorInstance.data = { workflowId: data.workflowId };
 
     throw errorInstance;
+  }
+
+  if (workflow.isProtected && typeof workflow.drawflow === 'string') {
+    throw new Error('Protected workflows are no longer supported.');
   }
 
   workflow = convertWorkflowData(workflow);

@@ -1,4 +1,4 @@
-import customBlocks from '@business/blocks';
+import customBlocks from '@hermes/blocks';
 import { tasks } from './shared';
 
 export function getBlocks() {

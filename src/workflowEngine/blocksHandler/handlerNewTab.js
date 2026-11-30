@@ -110,7 +110,12 @@ async function newTab({ id, data }) {
 
   this.activeTab.frameId = 0;
 
-  if (isChrome && !this.settings.debugMode && data.customUserAgent) {
+  if (
+    isChrome &&
+    !this.settings.debugMode &&
+    data.customUserAgent &&
+    BrowserAPIService.debugger?.detach
+  ) {
     BrowserAPIService.debugger.detach({ tabId: tab.id });
   }
 

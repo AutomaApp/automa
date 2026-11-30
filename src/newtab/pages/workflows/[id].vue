@@ -110,7 +110,6 @@
           />
         </ui-card>
         <div class="pointer-events-none grow" />
-        <editor-used-credentials v-if="editor" :editor="editor" />
         <template v-if="isPackage">
           <ui-button
             v-if="workflow.isExternal"
@@ -304,7 +303,6 @@ import EditorLocalActions from '@/components/newtab/workflow/editor/EditorLocalA
 import EditorLocalCtxMenu from '@/components/newtab/workflow/editor/EditorLocalCtxMenu.vue';
 import EditorLocalSavedBlocks from '@/components/newtab/workflow/editor/EditorLocalSavedBlocks.vue';
 import EditorPkgActions from '@/components/newtab/workflow/editor/EditorPkgActions.vue';
-import EditorUsedCredentials from '@/components/newtab/workflow/editor/EditorUsedCredentials.vue';
 import WorkflowDataTable from '@/components/newtab/workflow/WorkflowDataTable.vue';
 import WorkflowDetailsCard from '@/components/newtab/workflow/WorkflowDetailsCard.vue';
 import WorkflowEditBlock from '@/components/newtab/workflow/WorkflowEditBlock.vue';
@@ -1479,7 +1477,9 @@ async function pasteCopiedElements(position) {
     permissions: ['clipboardRead'],
   });
   if (!permission) {
-    toast.error('Automa require clipboard permission to paste blocks');
+    toast.error(
+      'HERMES Browser Agent requires clipboard permission to paste blocks'
+    );
     return;
   }
 
@@ -1588,7 +1588,8 @@ function onBeforeLeave() {
 
 useHead({
   title: () =>
-    `${workflow.value?.name} ${isPackage ? 'package' : 'workflow'}` || 'Automa',
+    `${workflow.value?.name} ${isPackage ? 'package' : 'workflow'}` ||
+    'HERMES Browser Agent',
 });
 const shortcut = useShortcut([
   getShortcut('editor:toggle-sidebar', toggleSidebar),

@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Automa-Dev",
+  "name": "HERMES Browser Agent (Dev)",
   "minimum_chrome_version": "116",
   "action": {
     "default_popup": "popup.html",
@@ -29,26 +29,7 @@
       "description": "Open element picker"
     }
   },
-  "host_permissions": ["<all_urls>"],
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["contentScript.bundle.js"],
-      "run_at": "document_start",
-      "match_about_blank": true,
-      "all_frames": true
-    },
-    {
-      "matches": [
-        "http://localhost/*",
-        "*://*.automa.site/*",
-        "*://automa.vercel.app/*"
-      ],
-      "js": ["webService.bundle.js"],
-      "run_at": "document_start",
-      "all_frames": false
-    }
-  ],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
   "optional_permissions": [
     "cookies",
     "downloads",
@@ -58,10 +39,8 @@
   ],
   "permissions": [
     "tabs",
-    "proxy",
     "alarms",
     "storage",
-    "debugger",
     "activeTab",
     "offscreen",
     "webNavigation",
@@ -77,10 +56,7 @@
         "elementSelector.bundle.js",
         "/Inter-roman-latin.var.woff2"
       ],
-      "matches": [
-        "*://*/*",
-        "file://*/*"
-      ]
+      "matches": ["https://*/*", "http://*/*"]
     }
   ],
   "sandbox": {

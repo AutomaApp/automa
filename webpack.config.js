@@ -8,14 +8,19 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const TerserPlugin = require('terser-webpack-plugin');
 const env = require('./utils/env');
+const {
+  version: packageVersion,
+  description: packageDescription,
+} = require('./package.json');
 
 const ASSET_PATH = process.env.ASSET_PATH || '/';
 
 const alias = {
-  '@': path.resolve(__dirname, 'src/'),
   secrets: path.join(__dirname, 'secrets.blank.js'),
-  '@business': path.resolve(__dirname, 'business/dev'),
+  '@hermes': path.resolve(__dirname, 'src/hermes'),
 };
+
+alias['@'] = path.resolve(__dirname, 'src/');
 
 // load the secrets
 const secretsPath = path.join(__dirname, `secrets.${env.NODE_ENV}.js`);
@@ -56,13 +61,6 @@ const options = {
       'recordWorkflow',
       'index.js'
     ),
-    webService: path.join(
-      __dirname,
-      'src',
-      'content',
-      'services',
-      'webService.js'
-    ),
     elementSelector: path.join(
       __dirname,
       'src',
@@ -74,7 +72,6 @@ const options = {
   chromeExtensionBoilerplate: {
     notHotReload: [
       'background',
-      'webService',
       'contentScript',
       'recordWorkflow',
       'elementSelector',
@@ -166,8 +163,8 @@ const options = {
           toType: 'file',
           transform(content) {
             const manifestObj = {
-              description: process.env.npm_package_description,
-              version: process.env.npm_package_version,
+              description: packageDescription,
+              version: packageVersion,
               ...JSON.parse(content.toString()),
             };
             const isChrome = env.BROWSER === 'chrome';
@@ -187,13 +184,13 @@ const options = {
           },
         },
         {
-          from: 'src/assets/images/icon-128.png',
-          to: path.join(__dirname, 'build'),
+          from: 'src/assets/images/hermes-icon-128.png',
+          to: path.join(__dirname, 'build/icon-128.png'),
           force: true,
         },
         {
-          from: 'src/assets/images/icon-dev-128.png',
-          to: path.join(__dirname, 'build'),
+          from: 'src/assets/images/hermes-icon-dev-128.png',
+          to: path.join(__dirname, 'build/icon-dev-128.png'),
           force: true,
         },
       ],

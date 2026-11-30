@@ -2,7 +2,6 @@ import dbStorage from '@/db/storage';
 import BrowserAPIService, {
   IS_BROWSER_API_AVAILABLE,
 } from '@/service/browser-api/BrowserAPIService';
-import { fetchApi } from '@/utils/api';
 import { getBlocks } from '@/utils/getSharedData';
 import { clearCache, isObject, parseJSON, sleep } from '@/utils/helper';
 import { MessageListener } from '@/utils/message';
@@ -289,7 +288,7 @@ class WorkflowEngine {
           this.columns[columnId] = { index: 0, name, type };
       });
 
-      if (BROWSER_TYPE !== 'chrome') {
+      if (BROWSER_TYPE !== 'chrome' || !BrowserAPIService.debugger?.onEvent) {
         this.workflow.settings.debugMode = false;
       } else if (this.workflow.settings.debugMode) {
         BrowserAPIService.debugger.onEvent.addListener(this.onDebugEvent);
@@ -317,11 +316,6 @@ class WorkflowEngine {
 
       this.states.on('stop', this.onWorkflowStopped);
       this.states.on('resume', this.onResumeExecution);
-
-      const credentials = await dbStorage.credentials.toArray();
-      credentials.forEach(({ name, value }) => {
-        this.referenceData.secrets[name] = value;
-      });
 
       const variables = await dbStorage.variables.toArray();
       variables.forEach(({ name, value }) => {
@@ -476,14 +470,21 @@ class WorkflowEngine {
 
     try {
       if (this.isDestroyed) return;
-      if (this.isUsingProxy) BrowserAPIService.proxy.clearSettings({});
-      if (this.workflow.settings.debugMode && BROWSER_TYPE === 'chrome') {
+      if (this.isUsingProxy && BrowserAPIService.proxy?.settings?.clear) {
+        BrowserAPIService.proxy.settings.clear({});
+      }
+      if (
+        this.workflow.settings.debugMode &&
+        BROWSER_TYPE === 'chrome' &&
+        BrowserAPIService.debugger?.onEvent
+      ) {
         BrowserAPIService.debugger.onEvent.removeListener(this.onDebugEvent);
 
         await sleep(1000);
 
         this.workers.forEach((worker) => {
-          if (!worker.debugAttached) return;
+          if (!worker.debugAttached || !BrowserAPIService.debugger?.detach)
+            return;
 
           BrowserAPIService.debugger.detach({ tabId: worker.activeTab.id });
         });
@@ -495,38 +496,6 @@ class WorkflowEngine {
 
       this.states.off('stop', this.onWorkflowStopped);
       await this.states.delete(this.id);
-
-      if (!this.workflow.settings?.debugMode) {
-        const { user } = (await BrowserAPIService.storage.local.get(
-          'user'
-        )) || { user: null };
-
-        const logDto = {
-          workflowId: this.workflow.id,
-          workflowName: this.workflow.name,
-          nodesCount: this.workflow.drawflow.nodes.length,
-          status,
-          message: message || '',
-          startedAt: new Date(this.startedTimestamp).toISOString(),
-          endedAt: new Date(endedTimestamp).toISOString(),
-          userId: user?.id,
-        };
-
-        try {
-          const response = await fetchApi('/workflows/logs/report', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(logDto),
-            auth: true,
-          });
-
-          if (!response.ok) {
-            throw new Error(`API request failed: ${response.status}`);
-          }
-        } catch (err) {
-          console.error('Failed to report workflow execution:', err);
-        }
-      }
 
       this.dispatchEvent('destroyed', {
         status,

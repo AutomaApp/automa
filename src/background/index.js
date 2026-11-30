@@ -1,7 +1,6 @@
 import { IS_FIREFOX } from '@/common/utils/constant';
 import BrowserAPIEventHandler from '@/service/browser-api/BrowserAPIEventHandler';
 import BrowserAPIService from '@/service/browser-api/BrowserAPIService';
-import { useUserStore } from '@/stores/user';
 import {
   executeCallbacksInData,
   isCallbackBridge,
@@ -13,7 +12,18 @@ import { MessageListener } from '@/utils/message';
 // import { getDocumentCtx } from '@/content/handleSelector';
 import { automaRefDataStr } from '@/workflowEngine/helper';
 
-import automa from '@business';
+import hermes from '@hermes';
+import {
+  createDownloadFilenameResolver,
+  getActiveTabOriginsForIntents,
+  getHermesDownloadAuditLog,
+  getHermesDownloadRouter,
+  handleHermesDownloadChanged,
+  hydrateHermesDownloadRouter,
+  persistHermesDownloadRouter,
+  releaseOriginLockForIntent,
+} from '@hermes/downloads/runtimeRouter';
+import { assertAuthorizedFetchRequest } from '@hermes/permissions/domains';
 import browser from 'webextension-polyfill';
 import { registerWorkflowTrigger } from '../utils/workflowTrigger';
 import BackgroundEventsListeners from './BackgroundEventsListeners';
@@ -70,7 +80,9 @@ message.on(BrowserAPIEventHandler.RuntimeEvents.TOGGLE, (data) =>
   BrowserAPIEventHandler.instance.onToggleBrowserEventListener(data)
 );
 
-message.on('fetch', async ({ type, resource }) => {
+message.on('fetch', async ({ type, resource }, sender) => {
+  await assertAuthorizedFetchRequest(resource?.url, sender);
+
   const response = await fetch(resource.url, resource);
   if (!response.ok) throw new Error(response.statusText);
 
@@ -87,7 +99,8 @@ message.on('fetch', async ({ type, resource }) => {
 
   return result;
 });
-message.on('fetch:text', (url) => {
+message.on('fetch:text', async (url, sender) => {
+  await assertAuthorizedFetchRequest(url, sender);
   return fetch(url).then((response) => response.text());
 });
 
@@ -97,11 +110,19 @@ message.on('set:active-tab', (tabId) => {
 });
 
 message.on('debugger:send-command', ({ tabId, method, params }) => {
+  if (!chrome.debugger?.sendCommand) {
+    return Promise.reject(new Error('debugger-permission-unavailable'));
+  }
+
   return new Promise((resolve) => {
     chrome.debugger.sendCommand({ tabId }, method, params, resolve);
   });
 });
 message.on('debugger:type', ({ tabId, commands, delay }) => {
+  if (!chrome.debugger?.sendCommand) {
+    return Promise.reject(new Error('debugger-permission-unavailable'));
+  }
+
   return new Promise((resolve) => {
     let index = 0;
     async function executeCommands() {
@@ -133,18 +154,6 @@ message.on('get:tab-screenshot', (options, sender) =>
   browser.tabs.captureVisibleTab(sender.tab.windowId, options)
 );
 
-message.on('dashboard:refresh-packages', async () => {
-  const tabs = await browser.tabs.query({
-    url: browser.runtime.getURL('/newtab.html'),
-  });
-
-  tabs.forEach((tab) => {
-    browser.tabs.sendMessage(tab.id, {
-      type: 'refresh-packages',
-    });
-  });
-});
-
 message.on('workflow:stop', (stateId) =>
   BackgroundWorkflowUtils.instance.stopExecution(stateId)
 );
@@ -159,39 +168,6 @@ message.on('workflow:execute', async (workflowData, sender) => {
     workflowData?.options || {}
   );
 });
-message.on(
-  'workflow:added',
-  ({ workflowId, teamId, workflowData, source = 'community' }) => {
-    let path = `/workflows/${workflowId}`;
-
-    if (source === 'team') {
-      if (!teamId) return;
-      path = `/teams/${teamId}/workflows/${workflowId}`;
-    }
-
-    browser.tabs
-      .query({ url: browser.runtime.getURL('/newtab.html') })
-      .then((tabs) => {
-        if (tabs.length >= 1) {
-          const lastTab = tabs.at(-1);
-
-          tabs.forEach((tab) => {
-            browser.tabs.sendMessage(tab.id, {
-              data: { workflowId, teamId, source, workflowData },
-              type: 'workflow:added',
-            });
-          });
-
-          browser.tabs.update(lastTab.id, {
-            active: true,
-          });
-          browser.windows.update(lastTab.windowId, { focused: true });
-        } else {
-          BackgroundUtils.openDashboard(`${path}?permission=true`);
-        }
-      });
-  }
-);
 message.on('workflow:register', ({ triggerBlock, workflowId }) => {
   registerWorkflowTrigger(workflowId, triggerBlock);
 });
@@ -212,11 +188,6 @@ message.on('workflow:breakpoint', (id) => {
   BackgroundWorkflowUtils.instance.updateExecutionState(id, {
     status: 'breakpoint',
   });
-});
-
-message.on('get:user-id', async () => {
-  const userStore = useUserStore();
-  return { userId: userStore.user?.id };
 });
 
 message.on(
@@ -320,6 +291,12 @@ message.on(
 
       // CSP blocked
       if (isBlockedByCSP.result) {
+        if (!chrome.debugger?.attach) {
+          throw new Error(
+            'CSP blocked inline script execution and debugger permission is disabled'
+          );
+        }
+
         await new Promise((resolve) => {
           chrome.debugger.attach({ tabId: target.tabId }, '1.3', resolve);
         });
@@ -700,6 +677,10 @@ message.on('script:execute-callback', async ({ target, callback }) => {
     }
 
     // 如果常规方法失败，尝试使用debugger API
+    if (!chrome.debugger?.attach) {
+      return false;
+    }
+
     await new Promise((resolve) => {
       chrome.debugger.attach({ tabId: target.tabId }, '1.3', resolve);
     });
@@ -733,8 +714,6 @@ message.on('script:execute-callback', async ({ target, callback }) => {
 
 const DOWNLOADS_STORAGE_KEY = 'automa-rename-downloaded-files';
 
-const getFileExtension = (str) => /(?:\.([^.]+))?$/.exec(str)[1];
-
 const downloadListeners = {
   registered: false,
   changedCallbacks: new Map(),
@@ -745,6 +724,32 @@ const downloadListeners = {
   downloadInfo: new Map(),
 };
 
+const hermesFilenameResolver = createDownloadFilenameResolver({
+  router: getHermesDownloadRouter(),
+  auditLog: getHermesDownloadAuditLog(),
+  hydrateState: () => hydrateHermesDownloadRouter(),
+  persistState: () => persistHermesDownloadRouter(),
+  getActiveTabOrigins: getActiveTabOriginsForIntents,
+  onIntentConsumed: releaseOriginLockForIntent,
+  getUpstreamSuggestion: async (item) => {
+    if (downloadListeners.downloadDataCache.has(item.id)) {
+      return downloadListeners.downloadDataCache.get(item.id);
+    }
+    const result = await browser.storage.session.get(DOWNLOADS_STORAGE_KEY);
+    const filesData = result[DOWNLOADS_STORAGE_KEY] || {};
+    return filesData[item.id] || null;
+  },
+  clearUpstreamSuggestion: async (downloadId) => {
+    downloadListeners.downloadDataCache.delete(downloadId);
+    const result = await browser.storage.session.get(DOWNLOADS_STORAGE_KEY);
+    const filesData = result[DOWNLOADS_STORAGE_KEY] || {};
+    delete filesData[downloadId];
+    await browser.storage.session.set({
+      [DOWNLOADS_STORAGE_KEY]: filesData,
+    });
+  },
+});
+
 /**
  * @param {Object} item
  * @param {Function} suggest
@@ -754,80 +759,28 @@ function determineFilenameListener(item, suggest) {
   const downloadKey = `download-${item.id}`;
 
   if (downloadListeners.suggestCalled.has(downloadKey)) {
-    return true;
+    suggest();
+    return false;
   }
 
   downloadListeners.suggestCalled.add(downloadKey);
 
-  setTimeout(async () => {
-    try {
-      let suggestion = null;
-      if (downloadListeners.downloadDataCache.has(item.id)) {
-        suggestion = downloadListeners.downloadDataCache.get(item.id);
-      } else {
-        const result = await browser.storage.session.get(DOWNLOADS_STORAGE_KEY);
-        const filesData = result[DOWNLOADS_STORAGE_KEY] || {};
-
-        suggestion = filesData[item.id];
-      }
-
-      if (!suggestion) {
-        // we should not call suggest again, because Chrome expects us to handle it
-        return;
-      }
-
-      if (!suggestion.filename || suggestion.filename.trim() === '') {
-        return;
-      }
-
-      const hasFileExt = getFileExtension(suggestion.filename);
-
-      if (!hasFileExt) {
-        const fileExtension = getFileExtension(item.filename);
-        suggestion.filename += `.${fileExtension}`;
-      }
-
-      let conflictAction = 'uniquify';
-      const validActions = ['uniquify', 'overwrite', 'prompt'];
-
-      if (
-        suggestion.onConflict &&
-        validActions.includes(suggestion.onConflict)
-      ) {
-        conflictAction = suggestion.onConflict;
-      }
-
-      if (!suggestion.waitForDownload) {
-        downloadListeners.downloadDataCache.delete(item.id);
-
-        const result = await browser.storage.session.get(DOWNLOADS_STORAGE_KEY);
-        const filesData = result[DOWNLOADS_STORAGE_KEY] || {};
-        delete filesData[item.id];
-        await browser.storage.session.set({
-          [DOWNLOADS_STORAGE_KEY]: filesData,
-        });
-      }
-
+  Promise.resolve()
+    .then(() => hermesFilenameResolver(item, suggest))
+    .finally(() => {
       downloadListeners.handledFilenameCallbacks.add(downloadKey);
-
-      try {
-        suggest({
-          filename: suggestion.filename,
-          conflictAction,
-        });
-      } catch (callbackError) {
-        console.error('❌ failed to call suggest callback:', callbackError);
-      }
-    } catch (error) {
-      console.error('❌ failed to handle download filename:', error);
-    }
-  }, 0);
+      downloadListeners.suggestCalled.delete(downloadKey);
+    });
 
   // important: we use async processing, so we must return true
   return true;
 }
 
 function handleDownloadChanged(downloadDelta) {
+  handleHermesDownloadChanged(downloadDelta).catch((error) => {
+    console.error('[HERMES] Failed to update download audit log:', error);
+  });
+
   const { id, state, filename } = downloadDelta;
 
   if (!id || !downloadListeners.changedCallbacks.has(id)) return;
@@ -1095,6 +1048,56 @@ message.on('downloads:watch-changed', async ({ downloadId, onComplete }) => {
   return true;
 });
 
-automa('background', message);
+function attachDownloadListenersSync() {
+  if (!browser.downloads) return false;
+
+  try {
+    if (
+      browser.downloads.onCreated &&
+      !browser.downloads.onCreated.hasListener(handleDownloadCreated)
+    ) {
+      browser.downloads.onCreated.addListener(handleDownloadCreated);
+    }
+
+    if (
+      !IS_FIREFOX &&
+      browser.downloads.onDeterminingFilename &&
+      !browser.downloads.onDeterminingFilename.hasListener(
+        determineFilenameListener
+      )
+    ) {
+      browser.downloads.onDeterminingFilename.addListener(
+        determineFilenameListener
+      );
+    }
+
+    if (
+      browser.downloads.onChanged &&
+      !browser.downloads.onChanged.hasListener(handleDownloadChanged)
+    ) {
+      browser.downloads.onChanged.addListener(handleDownloadChanged);
+    }
+
+    downloadListeners.registered = true;
+    downloadListeners.handledFilenameCallbacksTimestamp = Date.now();
+    return true;
+  } catch (error) {
+    console.error('[HERMES] Failed to attach download listeners:', error);
+    return false;
+  }
+}
+
+// MV3 requires top-level synchronous listener registration so wake-up events
+// (onDeterminingFilename / onChanged) are delivered after a service worker restart.
+attachDownloadListenersSync();
+if (browser.permissions?.onAdded) {
+  browser.permissions.onAdded.addListener(({ permissions }) => {
+    if (permissions?.includes('downloads')) {
+      attachDownloadListenersSync();
+    }
+  });
+}
+
+hermes('background', message);
 
 browser.runtime.onMessage.addListener(message.listener);

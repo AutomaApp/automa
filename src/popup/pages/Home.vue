@@ -8,7 +8,7 @@
     class="dark relative z-10 px-5 pt-8 text-white placeholder:text-black"
   >
     <div class="mb-4 flex items-center">
-      <h1 class="text-xl font-semibold text-white">Automa</h1>
+      <h1 class="text-xl font-semibold text-white">HERMES Browser Agent</h1>
       <div class="grow"></div>
       <ui-button
         v-tooltip.group="
@@ -194,7 +194,7 @@ import { useTeamWorkflowStore } from '@/stores/teamWorkflow';
 import { useUserStore } from '@/stores/user';
 import { useWorkflowStore } from '@/stores/workflow';
 import { arraySorter, parseJSON } from '@/utils/helper';
-import automa from '@business';
+import hermes from '@hermes';
 import { computed, onMounted, shallowReactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import browser from 'webextension-polyfill';
@@ -396,12 +396,11 @@ onMounted(async () => {
   state.pinnedWorkflows = storage.pinnedWorkflows || [];
 
   await folderStore.load();
-  await userStore.loadUser({ storage: localStorage, ttl: 1000 * 60 * 5 });
   await teamWorkflowStore.loadData();
 
   let activeTab = localStorage.getItem('popup-tab') || 'local';
 
-  await automa('app');
+  await hermes('app');
 
   if (activeTab === 'team' && !userStore.user?.teams) activeTab = 'local';
   else if (activeTab === 'host' && hostedWorkflowStore.toArray.length < 1)

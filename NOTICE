@@ -1,0 +1,14 @@
+HERMES Browser Agent
+Based on Automa (AGPL-3.0)
+
+This product includes software derived from Automa:
+  https://github.com/AutomaApp/automa
+  Copyright (c) Automa Contributors
+
+License:
+  Source code outside the top-level `business/` directory (including `src/hermes/`
+  and all HERMES customizations) is licensed under the GNU Affero General Public
+  License v3.0 (GNU AGPL v3.0). See LICENSE.txt for details.
+
+  The extension build resolves customizations exclusively through `@hermes`
+  (`src/hermes/`) and does not bundle source files from `business/`.
