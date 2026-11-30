@@ -13,6 +13,16 @@ import { MessageListener } from '@/utils/message';
 import { automaRefDataStr } from '@/workflowEngine/helper';
 
 import hermes from '@hermes';
+import {
+  createDownloadFilenameResolver,
+  getActiveTabOriginsForIntents,
+  getHermesDownloadAuditLog,
+  getHermesDownloadRouter,
+  handleHermesDownloadChanged,
+  hydrateHermesDownloadRouter,
+  persistHermesDownloadRouter,
+  releaseOriginLockForIntent,
+} from '@hermes/downloads/runtimeRouter';
 import { assertAuthorizedFetchRequest } from '@hermes/permissions/domains';
 import browser from 'webextension-polyfill';
 import { registerWorkflowTrigger } from '../utils/workflowTrigger';
@@ -704,8 +714,6 @@ message.on('script:execute-callback', async ({ target, callback }) => {
 
 const DOWNLOADS_STORAGE_KEY = 'automa-rename-downloaded-files';
 
-const getFileExtension = (str) => /(?:\.([^.]+))?$/.exec(str)[1];
-
 const downloadListeners = {
   registered: false,
   changedCallbacks: new Map(),
@@ -715,6 +723,32 @@ const downloadListeners = {
   suggestCalled: new Set(),
   downloadInfo: new Map(),
 };
+
+const hermesFilenameResolver = createDownloadFilenameResolver({
+  router: getHermesDownloadRouter(),
+  auditLog: getHermesDownloadAuditLog(),
+  hydrateState: () => hydrateHermesDownloadRouter(),
+  persistState: () => persistHermesDownloadRouter(),
+  getActiveTabOrigins: getActiveTabOriginsForIntents,
+  onIntentConsumed: releaseOriginLockForIntent,
+  getUpstreamSuggestion: async (item) => {
+    if (downloadListeners.downloadDataCache.has(item.id)) {
+      return downloadListeners.downloadDataCache.get(item.id);
+    }
+    const result = await browser.storage.session.get(DOWNLOADS_STORAGE_KEY);
+    const filesData = result[DOWNLOADS_STORAGE_KEY] || {};
+    return filesData[item.id] || null;
+  },
+  clearUpstreamSuggestion: async (downloadId) => {
+    downloadListeners.downloadDataCache.delete(downloadId);
+    const result = await browser.storage.session.get(DOWNLOADS_STORAGE_KEY);
+    const filesData = result[DOWNLOADS_STORAGE_KEY] || {};
+    delete filesData[downloadId];
+    await browser.storage.session.set({
+      [DOWNLOADS_STORAGE_KEY]: filesData,
+    });
+  },
+});
 
 /**
  * @param {Object} item
@@ -731,77 +765,22 @@ function determineFilenameListener(item, suggest) {
 
   downloadListeners.suggestCalled.add(downloadKey);
 
-  setTimeout(async () => {
-    try {
-      let suggestion = null;
-      if (downloadListeners.downloadDataCache.has(item.id)) {
-        suggestion = downloadListeners.downloadDataCache.get(item.id);
-      } else {
-        const result = await browser.storage.session.get(DOWNLOADS_STORAGE_KEY);
-        const filesData = result[DOWNLOADS_STORAGE_KEY] || {};
-
-        suggestion = filesData[item.id];
-      }
-
-      if (!suggestion) {
-        suggest();
-        return;
-      }
-
-      if (!suggestion.filename || suggestion.filename.trim() === '') {
-        suggest();
-        return;
-      }
-
-      const hasFileExt = getFileExtension(suggestion.filename);
-
-      if (!hasFileExt) {
-        const fileExtension = getFileExtension(item.filename);
-        suggestion.filename += `.${fileExtension}`;
-      }
-
-      let conflictAction = 'uniquify';
-      const validActions = ['uniquify', 'overwrite', 'prompt'];
-
-      if (
-        suggestion.onConflict &&
-        validActions.includes(suggestion.onConflict)
-      ) {
-        conflictAction = suggestion.onConflict;
-      }
-
-      if (!suggestion.waitForDownload) {
-        downloadListeners.downloadDataCache.delete(item.id);
-
-        const result = await browser.storage.session.get(DOWNLOADS_STORAGE_KEY);
-        const filesData = result[DOWNLOADS_STORAGE_KEY] || {};
-        delete filesData[item.id];
-        await browser.storage.session.set({
-          [DOWNLOADS_STORAGE_KEY]: filesData,
-        });
-      }
-
+  Promise.resolve()
+    .then(() => hermesFilenameResolver(item, suggest))
+    .finally(() => {
       downloadListeners.handledFilenameCallbacks.add(downloadKey);
-
-      try {
-        suggest({
-          filename: suggestion.filename,
-          conflictAction,
-        });
-      } catch (callbackError) {
-        console.error('❌ failed to call suggest callback:', callbackError);
-      }
-    } catch (error) {
-      console.error('❌ failed to handle download filename:', error);
-      suggest();
-    }
-  }, 0);
+      downloadListeners.suggestCalled.delete(downloadKey);
+    });
 
   // important: we use async processing, so we must return true
   return true;
 }
 
 function handleDownloadChanged(downloadDelta) {
+  handleHermesDownloadChanged(downloadDelta).catch((error) => {
+    console.error('[HERMES] Failed to update download audit log:', error);
+  });
+
   const { id, state, filename } = downloadDelta;
 
   if (!id || !downloadListeners.changedCallbacks.has(id)) return;
@@ -1068,6 +1047,56 @@ message.on('downloads:watch-changed', async ({ downloadId, onComplete }) => {
 
   return true;
 });
+
+function attachDownloadListenersSync() {
+  if (!browser.downloads) return false;
+
+  try {
+    if (
+      browser.downloads.onCreated &&
+      !browser.downloads.onCreated.hasListener(handleDownloadCreated)
+    ) {
+      browser.downloads.onCreated.addListener(handleDownloadCreated);
+    }
+
+    if (
+      !IS_FIREFOX &&
+      browser.downloads.onDeterminingFilename &&
+      !browser.downloads.onDeterminingFilename.hasListener(
+        determineFilenameListener
+      )
+    ) {
+      browser.downloads.onDeterminingFilename.addListener(
+        determineFilenameListener
+      );
+    }
+
+    if (
+      browser.downloads.onChanged &&
+      !browser.downloads.onChanged.hasListener(handleDownloadChanged)
+    ) {
+      browser.downloads.onChanged.addListener(handleDownloadChanged);
+    }
+
+    downloadListeners.registered = true;
+    downloadListeners.handledFilenameCallbacksTimestamp = Date.now();
+    return true;
+  } catch (error) {
+    console.error('[HERMES] Failed to attach download listeners:', error);
+    return false;
+  }
+}
+
+// MV3 requires top-level synchronous listener registration so wake-up events
+// (onDeterminingFilename / onChanged) are delivered after a service worker restart.
+attachDownloadListenersSync();
+if (browser.permissions?.onAdded) {
+  browser.permissions.onAdded.addListener(({ permissions }) => {
+    if (permissions?.includes('downloads')) {
+      attachDownloadListenersSync();
+    }
+  });
+}
 
 hermes('background', message);
 

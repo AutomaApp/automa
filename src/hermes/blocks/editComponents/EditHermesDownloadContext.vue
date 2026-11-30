@@ -35,6 +35,10 @@
         <option value="uniquify">Criar nome único</option>
         <option value="overwrite">Substituir</option>
       </ui-select>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        Para pastas dinâmicas com variáveis de loop, posicione este bloco dentro
+        do loop antes do download.
+      </p>
     </template>
   </div>
 </template>

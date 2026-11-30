@@ -1,5 +1,9 @@
 import browser from 'webextension-polyfill';
 import { syncAuthorizedContentScripts } from './permissions/domains';
+import {
+  hydrateHermesDownloadRouter,
+  registerHermesDownloadMessages,
+} from './downloads/runtimeRouter';
 
 let permissionsListenersRegistered = false;
 
@@ -35,6 +39,10 @@ export default function initHermes(context, message) {
     syncAuthorizedContentScripts().catch((error) => {
       console.error('[HERMES] Initial content script sync failed:', error);
     });
+    hydrateHermesDownloadRouter().catch((error) => {
+      console.error('[HERMES] Download router hydration failed:', error);
+    });
+    registerHermesDownloadMessages(message);
 
     if (message?.on) {
       message.on('hermes:sync-content-scripts', () =>

@@ -59,6 +59,12 @@ const requiredPermissions = {
       return checkPermission(['downloads']);
     },
   },
+  'hermes-download-context': {
+    name: 'downloads',
+    hasPermission() {
+      return checkPermission(['downloads']);
+    },
+  },
   cookie: {
     name: 'cookies',
     hasPermission() {
