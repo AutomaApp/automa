@@ -725,7 +725,8 @@ function determineFilenameListener(item, suggest) {
   const downloadKey = `download-${item.id}`;
 
   if (downloadListeners.suggestCalled.has(downloadKey)) {
-    return true;
+    suggest();
+    return false;
   }
 
   downloadListeners.suggestCalled.add(downloadKey);
@@ -743,11 +744,12 @@ function determineFilenameListener(item, suggest) {
       }
 
       if (!suggestion) {
-        // we should not call suggest again, because Chrome expects us to handle it
+        suggest();
         return;
       }
 
       if (!suggestion.filename || suggestion.filename.trim() === '') {
+        suggest();
         return;
       }
 
@@ -791,6 +793,7 @@ function determineFilenameListener(item, suggest) {
       }
     } catch (error) {
       console.error('❌ failed to handle download filename:', error);
+      suggest();
     }
   }, 0);
 

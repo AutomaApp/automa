@@ -1,7 +1,5 @@
-/**
- * HERMES custom background block handlers hook (`@hermes/blocks/backgroundHandler`).
- * Returns a map of workflow engine block handlers.
- */
+import { downloadContext, saveAssets } from '../downloadHandlers';
+
 export default function getHermesBackgroundHandlers() {
-  return {};
+  return { hermesDownloadContext: downloadContext, saveAssets };
 }
