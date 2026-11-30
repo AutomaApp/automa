@@ -317,11 +317,6 @@ class WorkflowEngine {
       this.states.on('stop', this.onWorkflowStopped);
       this.states.on('resume', this.onResumeExecution);
 
-      const credentials = await dbStorage.credentials.toArray();
-      credentials.forEach(({ name, value }) => {
-        this.referenceData.secrets[name] = value;
-      });
-
       const variables = await dbStorage.variables.toArray();
       variables.forEach(({ name, value }) => {
         this.referenceData.variables[`$$${name}`] = value;

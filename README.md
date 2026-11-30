@@ -10,13 +10,7 @@ HERMES Browser Agent is a browser automation extension built on top of the [Auto
 
 This repository uses `pnpm` (`pnpm@9.15.9`).
 
-For local development, webpack automatically falls back to `src/utils/getPassKey.example.js` when `src/utils/getPassKey.js` is not present. Before creating a release build (`build:prod*`, which sets `HERMES_STRICT_PASSKEY=1`), create a local `src/utils/getPassKey.js` file (ignored by git):
-
-```js
-export default function () {
-  return 'your-local-passkey';
-}
-```
+HERMES does not provide a credential vault. Sign in to websites in the browser before running workflows. Existing workflows using `{{secrets@...}}` must be updated. Previously stored credentials are not deleted automatically. Password-protected child workflows are no longer supported.
 
 ```bash
 # Install dependencies (frozen lockfile)
