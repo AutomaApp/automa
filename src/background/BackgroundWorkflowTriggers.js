@@ -198,7 +198,10 @@ class BackgroundWorkflowTriggers {
             }
           }
 
-          await registerWorkflowTrigger(currWorkflow.id, {
+          // Hosted workflows don't have an `id`, only a `hostId`
+          const workflowId = currWorkflow.id ?? currWorkflow.hostId;
+
+          await registerWorkflowTrigger(workflowId, {
             data: triggerBlock,
           });
         }
